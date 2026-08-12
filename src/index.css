@@ -1,0 +1,124 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Inter', sans-serif;
+    background-color: #000000;
+    color: #ffffff;
+    overflow-x: hidden;
+  }
+  
+  h1, h2, h3, .font-orbitron {
+    font-family: 'Orbitron', sans-serif;
+  }
+
+  .font-space {
+    font-family: 'Space Grotesk', sans-serif;
+  }
+
+  .font-mono, code, pre {
+    font-family: 'JetBrains Mono', monospace;
+  }
+}
+
+@layer utilities {
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(239, 68, 68, 0.2);
+    border-radius: 9999px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(239, 68, 68, 0.5);
+  }
+
+  /* Glassmorphic Styles */
+  .aqenix-glass {
+    background: rgba(8, 8, 12, 0.7);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .aqenix-glass-card {
+    background: linear-gradient(135deg, rgba(15, 15, 22, 0.8) 0%, rgba(5, 5, 8, 0.9) 100%);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .aqenix-glass-card:hover {
+    border-color: rgba(239, 68, 68, 0.5);
+    box-shadow: 0 0 25px rgba(239, 68, 68, 0.15), inset 0 0 15px rgba(239, 68, 68, 0.05);
+    transform: translateY(-3px);
+  }
+
+  .aqenix-glow-red {
+    box-shadow: 0 0 20px rgba(239, 68, 68, 0.35);
+  }
+
+  .aqenix-glow-red-lg {
+    box-shadow: 0 0 40px rgba(239, 68, 68, 0.4);
+  }
+
+  .red-light-sweep {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .red-light-sweep::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(239, 68, 68, 0.3), transparent);
+    transform: skewX(-25deg);
+    animation: lightSweep 4s infinite;
+  }
+
+  @keyframes lightSweep {
+    0% { left: -100%; }
+    30%, 100% { left: 200%; }
+  }
+
+  /* Blur-to-sharp animation helper */
+  .letter-blur-in {
+    animation: letterBlurIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  @keyframes letterBlurIn {
+    0% {
+      opacity: 0;
+      filter: blur(12px);
+      transform: scale(1.15) translateY(-8px);
+    }
+    100% {
+      opacity: 1;
+      filter: blur(0px);
+      transform: scale(1) translateY(0);
+    }
+  }
+
+  /* Orbit animation for AI Core */
+  @keyframes orbitPoint {
+    0% { transform: rotate(0deg) translateX(24px) rotate(0deg); }
+    100% { transform: rotate(360deg) translateX(24px) rotate(-360deg); }
+  }
+
+  .animate-orbit-1 {
+    animation: orbitPoint 2.5s linear infinite;
+  }
+  .animate-orbit-2 {
+    animation: orbitPoint 2.5s linear infinite 0.83s;
+  }
+  .animate-orbit-3 {
+    animation: orbitPoint 2.5s linear infinite 1.66s;
+  }
+}
+

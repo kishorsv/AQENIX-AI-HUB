@@ -1,0 +1,6 @@
+{
+  "name": "AQENIX AI HUB",
+  "description": "An all-in-one AI productivity platform featuring multi-model AI Chat, Image Studio, Presentation Studio, PDF Studio, Workflow Automation, AI Agents, Research, and Coding Studio.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
