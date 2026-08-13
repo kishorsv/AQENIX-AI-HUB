@@ -63,6 +63,10 @@ export function cacheWorkspaceDataLocally(workspaceData: WorkspaceExportData): v
     localStorage.setItem(OFFLINE_WORKSPACE_KEY, JSON.stringify(payload));
     localStorage.setItem(LAST_SYNC_KEY, timestamp);
 
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("aqenix-workspace-cached", { detail: { timestamp } }));
+    }
+
     // Also notify Service Worker to store data blob
     if (navigator.serviceWorker && navigator.serviceWorker.controller) {
       navigator.serviceWorker.controller.postMessage({

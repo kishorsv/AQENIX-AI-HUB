@@ -231,7 +231,7 @@ export const PdfStudioView: React.FC<PdfStudioViewProps> = ({ documents: initial
               </div>
 
               {/* Document Text Preview */}
-              <div className="bg-slate-950 rounded-2xl p-5 border border-slate-800 text-xs text-slate-300 leading-relaxed max-h-72 overflow-y-auto font-mono whitespace-pre-wrap">
+              <div className="bg-slate-950 rounded-2xl p-5 border border-slate-800 text-xs text-slate-300 leading-relaxed min-h-[220px] max-h-[500px] overflow-y-auto custom-scrollbar font-mono whitespace-pre-wrap shadow-inner">
                 {selectedDoc.content}
               </div>
 

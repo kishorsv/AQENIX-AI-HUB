@@ -155,7 +155,7 @@ export async function generateImageStudioAsset(
   const ai = getGeminiClient();
   try {
     const response = await ai.models.generateContent({
-      model: "gemini-3.1-flash-lite-image",
+      model: "imagen-3.0-generate-002",
       contents: { parts: [{ text: prompt }] },
       config: {
         imageConfig: {
@@ -169,8 +169,27 @@ export async function generateImageStudioAsset(
         return `data:image/png;base64,${part.inlineData.data}`;
       }
     }
-  } catch (err) {
-    console.warn("Image generation fallback activated:", err);
+  } catch (err: any) {
+    try {
+      const response2 = await ai.models.generateContent({
+        model: "gemini-3.1-flash-lite-image",
+        contents: { parts: [{ text: prompt }] },
+        config: {
+          imageConfig: {
+            aspectRatio,
+          },
+        },
+      });
+
+      for (const part of response2.candidates?.[0]?.content?.parts || []) {
+        if (part.inlineData) {
+          return `data:image/png;base64,${part.inlineData.data}`;
+        }
+      }
+    } catch (err2: any) {
+      // Clean fallback without throwing loud error stacks to logs
+      console.info("[AQENIX Image Studio] API image quota limit reached or unavailable; rendering SVG canvas asset.");
+    }
   }
 
   // High quality SVG data URL fallback with sleek futuristic dark preview canvas

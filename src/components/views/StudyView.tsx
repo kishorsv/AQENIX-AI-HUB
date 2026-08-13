@@ -223,7 +223,7 @@ export const StudyView: React.FC<StudyViewProps> = ({ studyDecks: initialDecks, 
 
               {/* Notes Mode */}
               {activeTab === "notes" && (
-                <div className="bg-slate-950 rounded-2xl p-6 border border-slate-800 text-xs text-slate-200 font-sans leading-relaxed whitespace-pre-wrap max-h-96 overflow-y-auto">
+                <div className="bg-slate-950 rounded-2xl p-6 border border-slate-800 text-xs text-slate-200 font-sans leading-relaxed whitespace-pre-wrap min-h-[250px] max-h-[600px] overflow-y-auto custom-scrollbar">
                   {selectedDeck.notes}
                 </div>
               )}

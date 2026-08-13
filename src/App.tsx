@@ -3,6 +3,7 @@ import { Sidebar } from "./components/Sidebar";
 import { Navbar } from "./components/Navbar";
 import { CommandPalette } from "./components/CommandPalette";
 import { QuickActionsFloating } from "./components/QuickActionsFloating";
+import { LastSavedIndicator } from "./components/LastSavedIndicator";
 import { StarfieldBackground } from "./components/StarfieldBackground";
 import { getCachedWorkspaceData, cacheWorkspaceDataLocally } from "./lib/offlineService";
 
@@ -221,6 +222,9 @@ export function App() {
         onNewProjectClick={() => setActiveSection("projects")}
         mainScrollRef={mainScrollRef}
       />
+
+      {/* Service Worker Last Saved Timestamp Badge */}
+      <LastSavedIndicator />
 
       {/* Global Command Palette Modal */}
       <CommandPalette

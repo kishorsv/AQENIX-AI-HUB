@@ -58,31 +58,37 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
   if (!isOpen) return null;
 
-  const actions: { label: string; section: NavSection; icon: React.FC<{ className?: string }>; category: string }[] = [
-    { label: "Go to Home Dashboard", section: "home", icon: LayoutDashboard, category: "Navigation" },
-    { label: "Start AI Chat Session", section: "chat", icon: MessageSquare, category: "Studios" },
-    { label: "Generate Image Artwork", section: "image", icon: ImageIcon, category: "Studios" },
-    { label: "Create PDF & Document Summary", section: "pdf", icon: FileText, category: "Studios" },
-    { label: "Build Presentation Deck", section: "presentation", icon: Presentation, category: "Studios" },
-    { label: "Draft Article / Email / Post", section: "writer", icon: PenTool, category: "Studios" },
-    { label: "Open Coding Architect", section: "coding", icon: Code2, category: "Studios" },
-    { label: "Perform Deep Research", section: "research", icon: Search, category: "Studios" },
-    { label: "Generate Study Flashcards & Quiz", section: "study", icon: GraduationCap, category: "Studios" },
-    { label: "Voice Studio & Transcription", section: "voice", icon: Mic, category: "Studios" },
-    { label: "Video Generation Studio", section: "video", icon: Video, category: "Studios" },
-    { label: "Analyze Document Structure", section: "document-analyzer", icon: FileCheck, category: "Studios" },
-    { label: "Build Custom AI Agent", section: "agents", icon: Bot, category: "Automation" },
-    { label: "Visual Workflow Builder", section: "workflow", icon: GitFork, category: "Automation" },
-    { label: "View Projects Workspace", section: "projects", icon: FolderKanban, category: "System" },
-    { label: "Platform & AI Settings", section: "settings", icon: Settings, category: "System" },
+  const actions: { label: string; section: NavSection; icon: React.FC<{ className?: string }>; category: string; keywords?: string[] }[] = [
+    { label: "Go to Home Dashboard", section: "home", icon: LayoutDashboard, category: "Navigation", keywords: ["home", "dashboard", "overview", "go to", "main"] },
+    { label: "Start AI Chat Session", section: "chat", icon: MessageSquare, category: "Studios", keywords: ["chat", "ai", "assistant", "conversation", "prompt"] },
+    { label: "Generate Image Artwork", section: "image", icon: ImageIcon, category: "Studios", keywords: ["image", "art", "picture", "photo", "canvas"] },
+    { label: "Create PDF & Document Summary", section: "pdf", icon: FileText, category: "Studios", keywords: ["pdf", "document", "summary", "report", "paper"] },
+    { label: "Build Presentation Deck", section: "presentation", icon: Presentation, category: "Studios", keywords: ["presentation", "slides", "deck", "powerpoint"] },
+    { label: "Draft Article / Email / Post", section: "writer", icon: PenTool, category: "Studios", keywords: ["writer", "copy", "article", "email", "blog"] },
+    { label: "Open Coding Architect", section: "coding", icon: Code2, category: "Studios", keywords: ["code", "developer", "script", "typescript", "react"] },
+    { label: "Perform Deep Research", section: "research", icon: Search, category: "Studios", keywords: ["research", "report", "search", "citations", "web", "study"] },
+    { label: "Generate Study Flashcards & Quiz", section: "study", icon: GraduationCap, category: "Studios", keywords: ["study", "flashcards", "quiz", "mcq", "cards"] },
+    { label: "Voice Studio & Transcription", section: "voice", icon: Mic, category: "Studios", keywords: ["voice", "speech", "audio", "mic", "transcribe"] },
+    { label: "Video Generation Studio", section: "video", icon: Video, category: "Studios", keywords: ["video", "animation", "clip", "media"] },
+    { label: "Analyze Document Structure", section: "document-analyzer", icon: FileCheck, category: "Studios", keywords: ["document", "analyzer", "structure", "extraction", "report"] },
+    { label: "Build Custom AI Agent", section: "agents", icon: Bot, category: "Automation", keywords: ["agent", "bot", "assistant", "automation"] },
+    { label: "Visual Workflow Builder", section: "workflow", icon: GitFork, category: "Automation", keywords: ["workflow", "pipeline", "nodes", "flow"] },
+    { label: "View Projects Workspace", section: "projects", icon: FolderKanban, category: "System", keywords: ["projects", "workspace", "folder", "kanban", "go to"] },
+    { label: "Platform & AI Settings", section: "settings", icon: Settings, category: "System", keywords: ["settings", "config", "api", "key", "preferences"] },
   ];
 
-  const filteredActions = actions.filter((a) =>
-    a.label.toLowerCase().includes(query.toLowerCase())
-  );
+  const filteredActions = actions.filter((a) => {
+    const q = query.toLowerCase().trim();
+    if (!q) return true;
+    if (a.label.toLowerCase().includes(q)) return true;
+    if (a.category.toLowerCase().includes(q)) return true;
+    if (a.keywords && a.keywords.some(k => k.includes(q) || q.includes(k))) return true;
+    return false;
+  });
 
   const filteredProjects = projects.filter((p) =>
-    p.name.toLowerCase().includes(query.toLowerCase())
+    p.name.toLowerCase().includes(query.toLowerCase()) ||
+    p.description.toLowerCase().includes(query.toLowerCase())
   );
 
   const handleActionClick = (sec: NavSection) => {
