@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { ImageGenerationItem } from "../../types";
+import { recordRecentAccess } from "../../lib/recentFilesService";
 import {
   Image as ImageIcon,
   Sparkles,
@@ -24,6 +25,33 @@ export const ImageStudioView: React.FC<ImageStudioViewProps> = ({ images: initia
   const [imageSize, setImageSize] = useState("1K");
   const [isGenerating, setIsGenerating] = useState(false);
   const [selectedImage, setSelectedImage] = useState<ImageGenerationItem | null>(initialImages[0] || null);
+
+  useEffect(() => {
+    const handleOpenItem = (e: Event) => {
+      const ev = e as CustomEvent<{ id: string; type?: string }>;
+      if (ev.detail?.id) {
+        const found = images.find((i) => i.id === ev.detail.id);
+        if (found) {
+          setSelectedImage(found);
+        }
+      }
+    };
+    window.addEventListener("aqenix-open-item", handleOpenItem);
+    return () => window.removeEventListener("aqenix-open-item", handleOpenItem);
+  }, [images]);
+
+  useEffect(() => {
+    if (selectedImage) {
+      recordRecentAccess({
+        id: selectedImage.id,
+        title: selectedImage.prompt,
+        type: "image",
+        section: "image",
+        subtitle: `${selectedImage.aspectRatio} Image Artwork`,
+        projectId: selectedImage.projectId,
+      });
+    }
+  }, [selectedImage]);
 
   const aspectRatios = [
     { label: "Square (1:1)", value: "1:1" },

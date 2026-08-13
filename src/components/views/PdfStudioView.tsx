@@ -1,6 +1,7 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { jsPDF } from "jspdf";
 import { PdfDocument } from "../../types";
+import { recordRecentAccess } from "../../lib/recentFilesService";
 import {
   FileText,
   Sparkles,
@@ -26,6 +27,33 @@ export const PdfStudioView: React.FC<PdfStudioViewProps> = ({ documents: initial
   const [qaAnswer, setQaAnswer] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
   const [isAsking, setIsAsking] = useState(false);
+
+  useEffect(() => {
+    const handleOpenItem = (e: Event) => {
+      const ev = e as CustomEvent<{ id: string; type?: string }>;
+      if (ev.detail?.id) {
+        const found = documents.find((d) => d.id === ev.detail.id);
+        if (found) {
+          setSelectedDoc(found);
+        }
+      }
+    };
+    window.addEventListener("aqenix-open-item", handleOpenItem);
+    return () => window.removeEventListener("aqenix-open-item", handleOpenItem);
+  }, [documents]);
+
+  useEffect(() => {
+    if (selectedDoc) {
+      recordRecentAccess({
+        id: selectedDoc.id,
+        title: selectedDoc.title,
+        type: "pdf",
+        section: "pdf",
+        subtitle: `PDF Document • ${selectedDoc.pageCount || 1} pages`,
+        projectId: selectedDoc.projectId,
+      });
+    }
+  }, [selectedDoc]);
 
   const handleGenerateDocument = async () => {
     if (!prompt.trim() || isGenerating) return;

@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Conversation, ChatMessage } from "../../types";
+import { recordRecentAccess } from "../../lib/recentFilesService";
 import {
   MessageSquare,
   Plus,
@@ -38,6 +39,33 @@ export const ChatView: React.FC<ChatViewProps> = ({ conversations: initialConvs,
   const [newTitle, setNewTitle] = useState("");
 
   const activeConv = conversations.find((c) => c.id === activeConvId);
+
+  useEffect(() => {
+    const handleOpenItem = (e: Event) => {
+      const ev = e as CustomEvent<{ id: string; type?: string }>;
+      if (ev.detail?.id) {
+        const found = conversations.find((c) => c.id === ev.detail.id);
+        if (found) {
+          setActiveConvId(found.id);
+        }
+      }
+    };
+    window.addEventListener("aqenix-open-item", handleOpenItem);
+    return () => window.removeEventListener("aqenix-open-item", handleOpenItem);
+  }, [conversations]);
+
+  useEffect(() => {
+    if (activeConv) {
+      recordRecentAccess({
+        id: activeConv.id,
+        title: activeConv.title,
+        type: "chat",
+        section: "chat",
+        subtitle: `AI Chat • ${activeConv.messages.length} messages`,
+        projectId: activeConv.projectId,
+      });
+    }
+  }, [activeConvId]);
 
   const handleNewChat = () => {
     const newId = `conv_${Date.now()}`;

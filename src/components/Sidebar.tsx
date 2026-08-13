@@ -1,9 +1,16 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   NavSection,
   UserProfile,
-  Project
+  Project,
+  RecentFileItem
 } from "../types";
+import {
+  getRecentFiles,
+  recordRecentAccess,
+  removeRecentFile,
+  formatRelativeTime
+} from "../lib/recentFilesService";
 import {
   LayoutDashboard,
   MessageSquare,
@@ -35,7 +42,10 @@ import {
   Globe,
   Terminal,
   BarChart3,
-  Briefcase
+  Briefcase,
+  Clock,
+  X,
+  Sparkles
 } from "lucide-react";
 
 interface SidebarProps {
@@ -46,6 +56,7 @@ interface SidebarProps {
   activeProjectId?: string;
   onSelectProject: (id?: string) => void;
   onNewProjectClick: () => void;
+  onSelectRecentFile?: (file: RecentFileItem) => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -56,8 +67,65 @@ export const Sidebar: React.FC<SidebarProps> = ({
   activeProjectId,
   onSelectProject,
   onNewProjectClick,
+  onSelectRecentFile,
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [recentFiles, setRecentFiles] = useState<RecentFileItem[]>([]);
+
+  useEffect(() => {
+    // Load initial recent files
+    setRecentFiles(getRecentFiles());
+
+    // Listen for recent files updates
+    const handleUpdate = () => {
+      setRecentFiles(getRecentFiles());
+    };
+
+    window.addEventListener("aqenix-recent-files-updated", handleUpdate);
+    return () => {
+      window.removeEventListener("aqenix-recent-files-updated", handleUpdate);
+    };
+  }, []);
+
+  const handleRecentClick = (file: RecentFileItem) => {
+    recordRecentAccess(file);
+    onSelectSection(file.section);
+    if (onSelectRecentFile) {
+      onSelectRecentFile(file);
+    }
+    // Dispatch event so active studio opens this specific item
+    window.dispatchEvent(
+      new CustomEvent("aqenix-open-item", { detail: { id: file.id, type: file.type } })
+    );
+  };
+
+  const handleRemoveRecent = (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    removeRecentFile(id);
+  };
+
+  const getItemIconConfig = (type: RecentFileItem["type"]) => {
+    switch (type) {
+      case "chat":
+        return { icon: MessageSquare, color: "text-cyan-400 bg-cyan-950/60 border-cyan-500/30" };
+      case "image":
+        return { icon: ImageIcon, color: "text-purple-400 bg-purple-950/60 border-purple-500/30" };
+      case "pdf":
+        return { icon: FileText, color: "text-red-400 bg-red-950/60 border-red-500/30" };
+      case "presentation":
+        return { icon: Presentation, color: "text-amber-400 bg-amber-950/60 border-amber-500/30" };
+      case "research":
+        return { icon: Search, color: "text-emerald-400 bg-emerald-950/60 border-emerald-500/30" };
+      case "study":
+        return { icon: GraduationCap, color: "text-blue-400 bg-blue-950/60 border-blue-500/30" };
+      case "writer":
+        return { icon: PenTool, color: "text-pink-400 bg-pink-950/60 border-pink-500/30" };
+      case "code":
+        return { icon: Code2, color: "text-lime-400 bg-lime-950/60 border-lime-500/30" };
+      default:
+        return { icon: FileText, color: "text-slate-400 bg-slate-900 border-slate-700" };
+    }
+  };
 
   const navGroups: {
     title: string;
@@ -186,6 +254,81 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Navigation Links Scrollable Area */}
       <div className="flex-1 overflow-y-auto px-2 py-3 space-y-4 custom-scrollbar">
+        {/* Recent Files Section */}
+        {recentFiles.length > 0 && (
+          <div className="pb-2 border-b border-white/10 mb-3">
+            {!isCollapsed ? (
+              <div className="px-2 mb-2 flex items-center justify-between">
+                <span className="text-[10px] font-mono tracking-wider text-slate-400 uppercase font-semibold flex items-center gap-1.5">
+                  <Clock className="w-3 h-3 text-red-400 animate-pulse" />
+                  <span>Recent Files</span>
+                </span>
+                <span className="text-[9px] font-mono text-slate-500 bg-white/5 px-1.5 py-0.5 rounded border border-white/10">
+                  Last {recentFiles.length}
+                </span>
+              </div>
+            ) : (
+              <div className="flex justify-center mb-1.5" title="Recent Files">
+                <Clock className="w-3.5 h-3.5 text-red-400" />
+              </div>
+            )}
+
+            <div className="space-y-1">
+              {recentFiles.slice(0, 5).map((file) => {
+                const { icon: ItemIcon, color } = getItemIconConfig(file.type);
+                const isSelected = activeSection === file.section;
+
+                if (isCollapsed) {
+                  return (
+                    <button
+                      key={file.id}
+                      onClick={() => handleRecentClick(file)}
+                      title={`${file.title} (${file.subtitle || file.type})`}
+                      className="w-full flex justify-center py-1.5 text-slate-400 hover:text-white transition-colors"
+                    >
+                      <ItemIcon className="w-4 h-4 text-red-400" />
+                    </button>
+                  );
+                }
+
+                return (
+                  <div
+                    key={file.id}
+                    onClick={() => handleRecentClick(file)}
+                    className={`group relative flex items-center gap-2 px-2 py-1.5 rounded-xl border text-left cursor-pointer transition-all ${
+                      isSelected
+                        ? "bg-red-950/40 border-red-500/40 text-slate-100 shadow-[0_0_12px_rgba(239,68,68,0.15)]"
+                        : "bg-white/[0.02] border-white/5 hover:bg-white/[0.06] hover:border-white/15 text-slate-300"
+                    }`}
+                  >
+                    <div className={`p-1 rounded-lg border ${color} shrink-0`}>
+                      <ItemIcon className="w-3.5 h-3.5" />
+                    </div>
+
+                    <div className="flex-1 min-w-0 pr-4">
+                      <p className="text-xs font-semibold text-slate-200 truncate group-hover:text-white transition-colors">
+                        {file.title}
+                      </p>
+                      <p className="text-[10px] text-slate-500 font-mono truncate flex items-center gap-1 mt-0.5">
+                        <span>{formatRelativeTime(file.accessedAt)}</span>
+                        {file.subtitle && <span className="opacity-60">• {file.subtitle.split('•')[0]}</span>}
+                      </p>
+                    </div>
+
+                    <button
+                      onClick={(e) => handleRemoveRecent(e, file.id)}
+                      className="opacity-0 group-hover:opacity-100 p-1 text-slate-500 hover:text-red-400 hover:bg-white/10 rounded transition-all absolute right-1.5 top-2"
+                      title="Remove from recents"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {navGroups.map((group, gIdx) => (
           <div key={gIdx}>
             {!isCollapsed && (

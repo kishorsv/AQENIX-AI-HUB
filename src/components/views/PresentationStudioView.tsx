@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { PresentationDeck, Slide } from "../../types";
+import { recordRecentAccess } from "../../lib/recentFilesService";
 import {
   Presentation,
   Sparkles,
@@ -30,6 +31,33 @@ export const PresentationStudioView: React.FC<PresentationStudioViewProps> = ({
   const [slideCount, setSlideCount] = useState(4);
   const [selectedTheme, setSelectedTheme] = useState<"dark-cyber" | "sleek-slate" | "obsidian-emerald" | "tech-light">("dark-cyber");
   const [isGenerating, setIsGenerating] = useState(false);
+
+  useEffect(() => {
+    const handleOpenItem = (e: Event) => {
+      const ev = e as CustomEvent<{ id: string; type?: string }>;
+      if (ev.detail?.id) {
+        const found = decks.find((d) => d.id === ev.detail.id);
+        if (found) {
+          setSelectedDeck(found);
+        }
+      }
+    };
+    window.addEventListener("aqenix-open-item", handleOpenItem);
+    return () => window.removeEventListener("aqenix-open-item", handleOpenItem);
+  }, [decks]);
+
+  useEffect(() => {
+    if (selectedDeck) {
+      recordRecentAccess({
+        id: selectedDeck.id,
+        title: selectedDeck.title,
+        type: "presentation",
+        section: "presentation",
+        subtitle: `Presentation Deck • ${selectedDeck.slides.length} slides`,
+        projectId: selectedDeck.projectId,
+      });
+    }
+  }, [selectedDeck]);
 
   const activeSlide = selectedDeck?.slides[activeSlideIndex];
 

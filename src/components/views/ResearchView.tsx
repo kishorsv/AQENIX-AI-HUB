@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { ResearchReport } from "../../types";
+import { recordRecentAccess } from "../../lib/recentFilesService";
 import {
   Search,
   Sparkles,
@@ -29,6 +30,33 @@ export const ResearchView: React.FC<ResearchViewProps> = ({ reports: initialRepo
   const [isResearching, setIsResearching] = useState(false);
   const [copied, setCopied] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
+
+  useEffect(() => {
+    const handleOpenItem = (e: Event) => {
+      const ev = e as CustomEvent<{ id: string; type?: string }>;
+      if (ev.detail?.id) {
+        const found = reports.find((r) => r.id === ev.detail.id);
+        if (found) {
+          setSelectedReport(found);
+        }
+      }
+    };
+    window.addEventListener("aqenix-open-item", handleOpenItem);
+    return () => window.removeEventListener("aqenix-open-item", handleOpenItem);
+  }, [reports]);
+
+  useEffect(() => {
+    if (selectedReport) {
+      recordRecentAccess({
+        id: selectedReport.id,
+        title: selectedReport.topic,
+        type: "research",
+        section: "research",
+        subtitle: `Deep Research Report • ${selectedReport.sources.length} citations`,
+        projectId: selectedReport.projectId,
+      });
+    }
+  }, [selectedReport]);
 
   const handleResearch = async () => {
     if (!topic.trim() || isResearching) return;

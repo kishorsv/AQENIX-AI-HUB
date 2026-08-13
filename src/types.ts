@@ -304,3 +304,13 @@ export interface SystemAuditLog {
   ip: string;
   status: 'success' | 'warning' | 'error';
 }
+
+export interface RecentFileItem {
+  id: string;
+  title: string;
+  type: 'chat' | 'image' | 'pdf' | 'presentation' | 'research' | 'study' | 'writer' | 'code' | 'agent' | 'workflow';
+  section: NavSection;
+  accessedAt: string;
+  subtitle?: string;
+  projectId?: string;
+}

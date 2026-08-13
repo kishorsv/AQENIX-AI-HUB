@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { StudyDeck, Flashcard, QuizQuestion } from "../../types";
+import { recordRecentAccess } from "../../lib/recentFilesService";
 import {
   GraduationCap,
   Sparkles,
@@ -24,6 +25,33 @@ export const StudyView: React.FC<StudyViewProps> = ({ studyDecks: initialDecks, 
   const [topic, setTopic] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
   const [activeTab, setActiveTab] = useState<"notes" | "flashcards" | "quiz">("flashcards");
+
+  useEffect(() => {
+    const handleOpenItem = (e: Event) => {
+      const ev = e as CustomEvent<{ id: string; type?: string }>;
+      if (ev.detail?.id) {
+        const found = decks.find((d) => d.id === ev.detail.id);
+        if (found) {
+          setSelectedDeck(found);
+        }
+      }
+    };
+    window.addEventListener("aqenix-open-item", handleOpenItem);
+    return () => window.removeEventListener("aqenix-open-item", handleOpenItem);
+  }, [decks]);
+
+  useEffect(() => {
+    if (selectedDeck) {
+      recordRecentAccess({
+        id: selectedDeck.id,
+        title: selectedDeck.title,
+        type: "study",
+        section: "study",
+        subtitle: `Study Deck • ${selectedDeck.flashcards.length} cards`,
+        projectId: selectedDeck.projectId,
+      });
+    }
+  }, [selectedDeck]);
 
   // Flashcards state
   const [flashcardIdx, setFlashcardIdx] = useState(0);
