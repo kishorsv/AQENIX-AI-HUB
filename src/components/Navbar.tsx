@@ -2,6 +2,7 @@ import React from "react";
 import { UserProfile, NavSection, Project } from "../types";
 import { CollaboratorsBadge } from "./collaboration/CollaboratorsBadge";
 import { ExportButton } from "./ExportButton";
+import { OfflineStatusBanner } from "./OfflineStatusBanner";
 import { WorkspaceExportData } from "../lib/exportService";
 import {
   Search,
@@ -135,6 +136,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             <Command className="w-2.5 h-2.5" /> K
           </kbd>
         </button>
+
+        {/* Service Worker Offline Status Indicator */}
+        <OfflineStatusBanner
+          workspaceData={allWorkspaceData || {}}
+        />
 
         {/* Workspace Export Button */}
         <ExportButton

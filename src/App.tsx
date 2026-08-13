@@ -1,9 +1,10 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { Sidebar } from "./components/Sidebar";
 import { Navbar } from "./components/Navbar";
 import { CommandPalette } from "./components/CommandPalette";
 import { QuickActionsFloating } from "./components/QuickActionsFloating";
 import { StarfieldBackground } from "./components/StarfieldBackground";
+import { getCachedWorkspaceData, cacheWorkspaceDataLocally } from "./lib/offlineService";
 
 import { HomeView } from "./components/views/HomeView";
 import { ChatView } from "./components/views/ChatView";
@@ -68,6 +69,19 @@ export function App() {
   const [agents] = useState<any[]>(db.agents);
   const [workflows] = useState<any[]>(db.workflows);
   const [activities] = useState<any[]>(db.history);
+
+  // Automatically sync workspace to Service Worker & Local Cache
+  useEffect(() => {
+    cacheWorkspaceDataLocally({
+      conversations,
+      images,
+      pdfDocs,
+      presentations,
+      reports,
+      studyDecks,
+      projects,
+    });
+  }, [conversations, images, pdfDocs, presentations, reports, studyDecks, projects]);
 
   const activeProject = projects.find((p) => p.id === activeProjectId);
 
