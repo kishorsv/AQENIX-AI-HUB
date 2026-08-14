@@ -28,6 +28,7 @@ export const WorkflowView: React.FC<WorkflowViewProps> = ({ workflows: initialWo
   const [tasks, setTasks] = useState<VisualizerTask[]>([]);
   const [levels, setLevels] = useState<string[][]>([]);
   const [totalTimeMs, setTotalTimeMs] = useState<number>(0);
+  const [orchestrationLogs, setOrchestrationLogs] = useState<any[]>([]);
 
   const handleRunWorkflow = async () => {
     if (!selectedWorkflow || isRunning) return;
@@ -60,6 +61,9 @@ export const WorkflowView: React.FC<WorkflowViewProps> = ({ workflows: initialWo
       }
       if (data.totalTimeMs) {
         setTotalTimeMs(data.totalTimeMs);
+      }
+      if (data.logs && Array.isArray(data.logs)) {
+        setOrchestrationLogs(data.logs);
       }
 
       if (data.logs && Array.isArray(data.logs)) {
@@ -180,6 +184,7 @@ export const WorkflowView: React.FC<WorkflowViewProps> = ({ workflows: initialWo
                   tasks={tasks}
                   levels={levels}
                   totalTimeMs={totalTimeMs}
+                  logs={orchestrationLogs}
                 />
               )}
 

@@ -32,6 +32,7 @@ export const UniversalPromptBox: React.FC<UniversalPromptBoxProps> = ({ onSelect
   const [orchestrationTasks, setOrchestrationTasks] = useState<VisualizerTask[]>([]);
   const [orchestrationLevels, setOrchestrationLevels] = useState<string[][]>([]);
   const [orchestrationTimeMs, setOrchestrationTimeMs] = useState<number>(0);
+  const [orchestrationLogs, setOrchestrationLogs] = useState<any[]>([]);
   
   const [selectedTool, setSelectedTool] = useState("auto");
   const [selectedModel, setSelectedModel] = useState("gemini-2.5-flash");
@@ -75,6 +76,9 @@ export const UniversalPromptBox: React.FC<UniversalPromptBoxProps> = ({ onSelect
       }
       if (data.totalTimeMs) {
         setOrchestrationTimeMs(data.totalTimeMs);
+      }
+      if (data.logs && Array.isArray(data.logs)) {
+        setOrchestrationLogs(data.logs);
       }
 
       const pipelineSteps = (data.decomposedTasks || []).map((t: any, idx: number) => ({
@@ -365,6 +369,7 @@ export const UniversalPromptBox: React.FC<UniversalPromptBoxProps> = ({ onSelect
               tasks={orchestrationTasks}
               levels={orchestrationLevels}
               totalTimeMs={orchestrationTimeMs}
+              logs={orchestrationLogs}
             />
           )}
 
