@@ -12,11 +12,13 @@ import {
   generatePresentationStudio,
   generateResearchReport,
   generateStudyAssistant,
+  fixContentWithAi,
 } from "./src/lib/geminiService.js";
 import { generateRealPdfDocument } from "./src/lib/pdfService.js";
 import { executeCodeSandbox } from "./src/lib/sandboxRunner.js";
 import { analyzeUploadedDataset } from "./src/lib/dataAnalysisService.js";
 import { globalVectorStore } from "./src/lib/ragKnowledgeService.js";
+import { executeOrchestration, decomposeRequest } from "./src/lib/orchestratorEngine.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -338,6 +340,65 @@ async function startServer() {
       res.json(executionResult);
     } catch (err: any) {
       res.status(500).json({ error: err.message || "Sandbox execution error" });
+    }
+  });
+
+  // Universal "Fix & Improve with AI" Endpoint (Requirement #38 & #39)
+  app.post("/api/ai/fix", async (req, res) => {
+    try {
+      const { contentType, content, instruction } = req.body;
+      if (!content) return res.status(400).json({ error: "Content is required to fix" });
+
+      const fixResult = await fixContentWithAi(
+        contentType || "code",
+        content,
+        instruction || "Fix errors, clean syntax, and optimize performance"
+      );
+
+      res.json(fixResult);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message || "Fix AI operation failed" });
+    }
+  });
+
+  // Task Orchestration Engine Endpoint (Decompose, Dependency Graph & Concurrent Execution)
+  app.post("/api/ai/orchestrate", async (req, res) => {
+    try {
+      const { prompt, mode } = req.body;
+      if (!prompt) return res.status(400).json({ error: "Prompt is required for task orchestration" });
+
+      if (mode === "decompose_only") {
+        const decomposition = await decomposeRequest(prompt);
+        return res.json(decomposition);
+      }
+
+      const orchestrationResult = await executeOrchestration(prompt);
+      
+      db.history.unshift({
+        id: `hist_${Date.now()}`,
+        type: "workflow",
+        title: `Orchestrated: ${prompt.slice(0, 30)}...`,
+        description: `Executed ${orchestrationResult.decomposedTasks.length} atomic tasks in ${orchestrationResult.totalTimeMs}ms`,
+        timestamp: new Date().toISOString(),
+        linkToNav: "workflow",
+      });
+
+      res.json(orchestrationResult);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message || "Task orchestration failed" });
+    }
+  });
+
+  // Universal Prompt Endpoint (calls Orchestrator Engine under the hood)
+  app.post("/api/ai/universal-prompt", async (req, res) => {
+    try {
+      const { prompt } = req.body;
+      if (!prompt) return res.status(400).json({ error: "Prompt is required" });
+
+      const result = await classifyAndExecuteUniversalPrompt(prompt);
+      res.json(result);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message || "Universal prompt execution failed" });
     }
   });
 

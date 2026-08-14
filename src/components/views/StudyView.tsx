@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { StudyDeck, Flashcard, QuizQuestion } from "../../types";
 import { recordRecentAccess } from "../../lib/recentFilesService";
+import { recordSearchQuery } from "../../lib/searchHistoryService";
 import {
   GraduationCap,
   Sparkles,
@@ -36,8 +37,20 @@ export const StudyView: React.FC<StudyViewProps> = ({ studyDecks: initialDecks, 
         }
       }
     };
+
+    const handleApplySearch = (e: Event) => {
+      const ev = e as CustomEvent<{ query: string; section?: string }>;
+      if (ev.detail?.query && (ev.detail.section === "study" || !ev.detail.section)) {
+        setTopic(ev.detail.query);
+      }
+    };
+
     window.addEventListener("aqenix-open-item", handleOpenItem);
-    return () => window.removeEventListener("aqenix-open-item", handleOpenItem);
+    window.addEventListener("aqenix-apply-search-query", handleApplySearch);
+    return () => {
+      window.removeEventListener("aqenix-open-item", handleOpenItem);
+      window.removeEventListener("aqenix-apply-search-query", handleApplySearch);
+    };
   }, [decks]);
 
   useEffect(() => {
@@ -65,6 +78,7 @@ export const StudyView: React.FC<StudyViewProps> = ({ studyDecks: initialDecks, 
   const handleGenerateStudyDeck = async () => {
     if (!topic.trim() || isGenerating) return;
 
+    recordSearchQuery(topic, "study", "Study Hub");
     setIsGenerating(true);
     try {
       const res = await fetch("/api/ai/study", {

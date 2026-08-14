@@ -314,3 +314,11 @@ export interface RecentFileItem {
   subtitle?: string;
   projectId?: string;
 }
+
+export interface SearchHistoryItem {
+  id: string;
+  query: string;
+  section: NavSection;
+  timestamp: string;
+  studioName?: string;
+}

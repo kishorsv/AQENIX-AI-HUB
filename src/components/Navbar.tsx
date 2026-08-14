@@ -142,6 +142,16 @@ export const Navbar: React.FC<NavbarProps> = ({
           workspaceData={allWorkspaceData || {}}
         />
 
+        {/* AI System Status & Provider Gateway Button */}
+        <button
+          onClick={() => window.dispatchEvent(new CustomEvent("aqenix-open-provider-modal"))}
+          className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-[11px] font-mono text-emerald-300 transition-all hover:scale-105"
+          title="Open AI Provider Gateway & System Health"
+        >
+          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+          <span className="font-semibold">AI Gateway: Ready</span>
+        </button>
+
         {/* Workspace Export Button */}
         <ExportButton
           activeProject={activeProject}

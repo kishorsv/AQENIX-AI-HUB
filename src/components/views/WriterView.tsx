@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { recordSearchQuery } from "../../lib/searchHistoryService";
 import {
   PenTool,
   Sparkles,
@@ -24,6 +25,29 @@ export const WriterView: React.FC = () => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  useEffect(() => {
+    const handleApplySearch = (e: Event) => {
+      const ev = e as CustomEvent<{ query: string; section?: string }>;
+      if (ev.detail?.query && (ev.detail.section === "writer" || !ev.detail.section)) {
+        setPrompt(ev.detail.query);
+      }
+    };
+
+    const handleApplyFix = (e: Event) => {
+      const ev = e as CustomEvent<{ fixedContent: string }>;
+      if (ev.detail?.fixedContent) {
+        setOutput(ev.detail.fixedContent);
+      }
+    };
+
+    window.addEventListener("aqenix-apply-search-query", handleApplySearch);
+    window.addEventListener("aqenix-apply-fixed-content", handleApplyFix);
+    return () => {
+      window.removeEventListener("aqenix-apply-search-query", handleApplySearch);
+      window.removeEventListener("aqenix-apply-fixed-content", handleApplyFix);
+    };
+  }, []);
+
   const templates = [
     { id: "Blog Article", icon: BookOpen },
     { id: "Executive Email", icon: Mail },
@@ -36,6 +60,7 @@ export const WriterView: React.FC = () => {
   const handleGenerate = async () => {
     if (!prompt.trim() || isGenerating) return;
 
+    recordSearchQuery(prompt, "writer", "AI Writer");
     setIsGenerating(true);
     try {
       const res = await fetch("/api/ai/writer", {
@@ -188,15 +213,34 @@ export const WriterView: React.FC = () => {
               <span className="text-xs font-semibold text-amber-400 uppercase tracking-wider font-mono">
                 {contentType} Output
               </span>
-              {output && (
+              <div className="flex items-center gap-2">
                 <button
-                  onClick={handleCopy}
-                  className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs rounded-lg flex items-center gap-1.5 transition-colors"
+                  onClick={() => {
+                    window.dispatchEvent(
+                      new CustomEvent("aqenix-open-fix-modal", {
+                        detail: {
+                          content: output || prompt,
+                          contentType: "text",
+                          instruction: "Improve flow, correct grammar, and polish vocabulary",
+                        },
+                      })
+                    );
+                  }}
+                  className="px-3 py-1.5 bg-red-600/20 hover:bg-red-600/30 border border-red-500/40 text-red-300 font-semibold text-xs rounded-lg flex items-center gap-1.5 transition-colors"
                 >
-                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copied ? "Copied!" : "Copy Content"}</span>
+                  <Sparkles className="w-3.5 h-3.5" /> Fix & Improve
                 </button>
-              )}
+
+                {output && (
+                  <button
+                    onClick={handleCopy}
+                    className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs rounded-lg flex items-center gap-1.5 transition-colors"
+                  >
+                    {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span>{copied ? "Copied!" : "Copy Content"}</span>
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="bg-slate-950 rounded-2xl p-6 border border-slate-800 text-xs sm:text-sm text-slate-200 leading-relaxed font-sans whitespace-pre-wrap min-h-[340px]">

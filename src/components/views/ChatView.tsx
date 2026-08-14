@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Conversation, ChatMessage } from "../../types";
 import { recordRecentAccess } from "../../lib/recentFilesService";
+import { recordSearchQuery } from "../../lib/searchHistoryService";
 import {
   MessageSquare,
   Plus,
@@ -50,8 +51,20 @@ export const ChatView: React.FC<ChatViewProps> = ({ conversations: initialConvs,
         }
       }
     };
+
+    const handleApplySearch = (e: Event) => {
+      const ev = e as CustomEvent<{ query: string; section?: string }>;
+      if (ev.detail?.query && (ev.detail.section === "chat" || !ev.detail.section)) {
+        setInputQuery(ev.detail.query);
+      }
+    };
+
     window.addEventListener("aqenix-open-item", handleOpenItem);
-    return () => window.removeEventListener("aqenix-open-item", handleOpenItem);
+    window.addEventListener("aqenix-apply-search-query", handleApplySearch);
+    return () => {
+      window.removeEventListener("aqenix-open-item", handleOpenItem);
+      window.removeEventListener("aqenix-apply-search-query", handleApplySearch);
+    };
   }, [conversations]);
 
   useEffect(() => {
@@ -84,6 +97,8 @@ export const ChatView: React.FC<ChatViewProps> = ({ conversations: initialConvs,
 
   const handleSendMessage = async () => {
     if (!inputQuery.trim() || isSending) return;
+
+    recordSearchQuery(inputQuery, "chat", "AI Chat");
 
     let targetConv = activeConv;
     if (!targetConv) {

@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { recordSearchQuery } from "../../lib/searchHistoryService";
 import {
   Code2,
   Sparkles,
@@ -21,6 +22,29 @@ export const CodingStudioView: React.FC = () => {
   const [copied, setCopied] = useState(false);
   const [sandboxOutput, setSandboxOutput] = useState<string | null>(null);
 
+  useEffect(() => {
+    const handleApplySearch = (e: Event) => {
+      const ev = e as CustomEvent<{ query: string; section?: string }>;
+      if (ev.detail?.query && (ev.detail.section === "coding" || !ev.detail.section)) {
+        setCodeOrPrompt(ev.detail.query);
+      }
+    };
+
+    const handleApplyFix = (e: Event) => {
+      const ev = e as CustomEvent<{ fixedContent: string }>;
+      if (ev.detail?.fixedContent) {
+        setOutput(ev.detail.fixedContent);
+      }
+    };
+
+    window.addEventListener("aqenix-apply-search-query", handleApplySearch);
+    window.addEventListener("aqenix-apply-fixed-content", handleApplyFix);
+    return () => {
+      window.removeEventListener("aqenix-apply-search-query", handleApplySearch);
+      window.removeEventListener("aqenix-apply-fixed-content", handleApplyFix);
+    };
+  }, []);
+
   const tasks = [
     { id: "generate" as const, label: "Generate Code" },
     { id: "explain" as const, label: "Explain Code" },
@@ -33,6 +57,7 @@ export const CodingStudioView: React.FC = () => {
   const handleExecute = async () => {
     if (!codeOrPrompt.trim() || isProcessing) return;
 
+    recordSearchQuery(codeOrPrompt, "coding", "Coding Studio");
     setIsProcessing(true);
     setSandboxOutput(null);
 
@@ -203,6 +228,23 @@ export const CodingStudioView: React.FC = () => {
                 </span>
 
                 <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => {
+                      window.dispatchEvent(
+                        new CustomEvent("aqenix-open-fix-modal", {
+                          detail: {
+                            content: output || codeOrPrompt,
+                            contentType: "code",
+                            instruction: "Fix syntax errors, resolve bugs, and optimize performance",
+                          },
+                        })
+                      );
+                    }}
+                    className="px-3 py-1.5 bg-red-600/20 hover:bg-red-600/30 border border-red-500/40 text-red-300 font-semibold text-xs rounded-lg flex items-center gap-1.5 transition-colors"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" /> Fix & Diff
+                  </button>
+
                   <button
                     onClick={handleRunSandbox}
                     className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs rounded-lg flex items-center gap-1.5 transition-colors shadow-sm"

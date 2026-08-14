@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { ImageGenerationItem } from "../../types";
 import { recordRecentAccess } from "../../lib/recentFilesService";
+import { recordSearchQuery } from "../../lib/searchHistoryService";
 import {
   Image as ImageIcon,
   Sparkles,
@@ -36,8 +37,20 @@ export const ImageStudioView: React.FC<ImageStudioViewProps> = ({ images: initia
         }
       }
     };
+
+    const handleApplySearch = (e: Event) => {
+      const ev = e as CustomEvent<{ query: string; section?: string }>;
+      if (ev.detail?.query && (ev.detail.section === "image" || !ev.detail.section)) {
+        setPrompt(ev.detail.query);
+      }
+    };
+
     window.addEventListener("aqenix-open-item", handleOpenItem);
-    return () => window.removeEventListener("aqenix-open-item", handleOpenItem);
+    window.addEventListener("aqenix-apply-search-query", handleApplySearch);
+    return () => {
+      window.removeEventListener("aqenix-open-item", handleOpenItem);
+      window.removeEventListener("aqenix-apply-search-query", handleApplySearch);
+    };
   }, [images]);
 
   useEffect(() => {
@@ -69,6 +82,7 @@ export const ImageStudioView: React.FC<ImageStudioViewProps> = ({ images: initia
   const handleGenerate = async () => {
     if (!prompt.trim() || isGenerating) return;
 
+    recordSearchQuery(prompt, "image", "Image Studio");
     setIsGenerating(true);
     try {
       const res = await fetch("/api/ai/image", {

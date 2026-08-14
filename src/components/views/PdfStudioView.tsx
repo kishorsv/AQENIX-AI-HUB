@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { jsPDF } from "jspdf";
 import { PdfDocument } from "../../types";
 import { recordRecentAccess } from "../../lib/recentFilesService";
+import { recordSearchQuery } from "../../lib/searchHistoryService";
 import {
   FileText,
   Sparkles,
@@ -38,8 +39,21 @@ export const PdfStudioView: React.FC<PdfStudioViewProps> = ({ documents: initial
         }
       }
     };
+
+    const handleApplySearch = (e: Event) => {
+      const ev = e as CustomEvent<{ query: string; section?: string }>;
+      if (ev.detail?.query && (ev.detail.section === "pdf" || !ev.detail.section)) {
+        setPrompt(ev.detail.query);
+        setQaQuery(ev.detail.query);
+      }
+    };
+
     window.addEventListener("aqenix-open-item", handleOpenItem);
-    return () => window.removeEventListener("aqenix-open-item", handleOpenItem);
+    window.addEventListener("aqenix-apply-search-query", handleApplySearch);
+    return () => {
+      window.removeEventListener("aqenix-open-item", handleOpenItem);
+      window.removeEventListener("aqenix-apply-search-query", handleApplySearch);
+    };
   }, [documents]);
 
   useEffect(() => {
@@ -58,6 +72,7 @@ export const PdfStudioView: React.FC<PdfStudioViewProps> = ({ documents: initial
   const handleGenerateDocument = async () => {
     if (!prompt.trim() || isGenerating) return;
 
+    recordSearchQuery(prompt, "pdf", "PDF Studio");
     setIsGenerating(true);
     try {
       const res = await fetch("/api/pdf/generate", {

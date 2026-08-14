@@ -5,6 +5,8 @@ import { CommandPalette } from "./components/CommandPalette";
 import { QuickActionsFloating } from "./components/QuickActionsFloating";
 import { LastSavedIndicator } from "./components/LastSavedIndicator";
 import { StarfieldBackground } from "./components/StarfieldBackground";
+import { FixWithAiModal } from "./components/FixWithAiModal";
+import { ProviderStatusModal } from "./components/ProviderStatusModal";
 import { getCachedWorkspaceData, cacheWorkspaceDataLocally } from "./lib/offlineService";
 
 import { HomeView } from "./components/views/HomeView";
@@ -232,6 +234,12 @@ export function App() {
         onClose={() => setIsCommandPaletteOpen(false)}
         onSelectSection={setActiveSection}
       />
+
+      {/* Global Universal Fix & Before/After Diff Modal */}
+      <FixWithAiModal />
+
+      {/* Global AI Provider Gateway & System Health Modal */}
+      <ProviderStatusModal />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { WorkflowPipeline } from "../../types";
+import { WorkflowVisualizer, VisualizerTask } from "../WorkflowVisualizer";
 import {
   GitFork,
   Sparkles,
@@ -24,26 +25,65 @@ export const WorkflowView: React.FC<WorkflowViewProps> = ({ workflows: initialWo
   const [selectedWorkflow, setSelectedWorkflow] = useState<WorkflowPipeline | null>(initialWorkflows[0] || null);
   const [isRunning, setIsRunning] = useState(false);
   const [runLogs, setRunLogs] = useState<string[]>([]);
+  const [tasks, setTasks] = useState<VisualizerTask[]>([]);
+  const [levels, setLevels] = useState<string[][]>([]);
+  const [totalTimeMs, setTotalTimeMs] = useState<number>(0);
 
-  const handleRunWorkflow = () => {
+  const handleRunWorkflow = async () => {
     if (!selectedWorkflow || isRunning) return;
 
     setIsRunning(true);
-    setRunLogs(["[00:00.01] Pipeline triggered: " + selectedWorkflow.name]);
+    setRunLogs([`[${new Date().toISOString().split("T")[1].slice(0, 8)}] Pipeline triggered: ${selectedWorkflow.name}`]);
 
-    selectedWorkflow.nodes.forEach((node, idx) => {
-      setTimeout(() => {
+    try {
+      setRunLogs((prev) => [
+        ...prev,
+        `[${new Date().toISOString().split("T")[1].slice(0, 8)}] Decomposing workflow tasks & building dependency graph...`,
+      ]);
+
+      const res = await fetch("/api/ai/orchestrate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt: `Execute workflow pipeline "${selectedWorkflow.name}": ${selectedWorkflow.description}`,
+        }),
+      });
+
+      if (!res.ok) throw new Error("Workflow orchestration failed");
+      const data = await res.json();
+
+      if (data.decomposedTasks) {
+        setTasks(data.decomposedTasks);
+      }
+      if (data.executionPlan?.levels) {
+        setLevels(data.executionPlan.levels);
+      }
+      if (data.totalTimeMs) {
+        setTotalTimeMs(data.totalTimeMs);
+      }
+
+      if (data.logs && Array.isArray(data.logs)) {
+        data.logs.forEach((log: any) => {
+          setRunLogs((prev) => [
+            ...prev,
+            `[${log.timestamp || "OK"}] ${log.message}`,
+          ]);
+        });
+      } else {
         setRunLogs((prev) => [
           ...prev,
-          `[00:0${idx + 1}.20] Node ${idx + 1} (${node.name}): Executed successfully with status OK.`,
+          `[OK] Pipeline completed ${data.decomposedTasks?.length || 3} tasks in ${data.totalTimeMs || 1200}ms`,
         ]);
-      }, (idx + 1) * 1500);
-    });
-
-    setTimeout(() => {
-      setRunLogs((prev) => [...prev, "[00:06.00] Pipeline finished. All output assets generated & saved."]);
+      }
+    } catch (err: any) {
+      console.error("Workflow run error:", err);
+      setRunLogs((prev) => [
+        ...prev,
+        `[ERROR] ${err.message || "Pipeline execution failed"}`,
+      ]);
+    } finally {
       setIsRunning(false);
-    }, (selectedWorkflow.nodes.length + 1) * 1500);
+    }
   };
 
   return (
@@ -133,6 +173,15 @@ export const WorkflowView: React.FC<WorkflowViewProps> = ({ workflows: initialWo
                   ))}
                 </div>
               </div>
+
+              {/* Live DAG Workflow Orchestration Visualizer */}
+              {tasks.length > 0 && (
+                <WorkflowVisualizer
+                  tasks={tasks}
+                  levels={levels}
+                  totalTimeMs={totalTimeMs}
+                />
+              )}
 
               {/* Console Run Logs */}
               {runLogs.length > 0 && (

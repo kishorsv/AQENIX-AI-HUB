@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { PresentationDeck, Slide } from "../../types";
 import { recordRecentAccess } from "../../lib/recentFilesService";
+import { recordSearchQuery } from "../../lib/searchHistoryService";
 import {
   Presentation,
   Sparkles,
@@ -42,8 +43,20 @@ export const PresentationStudioView: React.FC<PresentationStudioViewProps> = ({
         }
       }
     };
+
+    const handleApplySearch = (e: Event) => {
+      const ev = e as CustomEvent<{ query: string; section?: string }>;
+      if (ev.detail?.query && (ev.detail.section === "presentation" || !ev.detail.section)) {
+        setTopicPrompt(ev.detail.query);
+      }
+    };
+
     window.addEventListener("aqenix-open-item", handleOpenItem);
-    return () => window.removeEventListener("aqenix-open-item", handleOpenItem);
+    window.addEventListener("aqenix-apply-search-query", handleApplySearch);
+    return () => {
+      window.removeEventListener("aqenix-open-item", handleOpenItem);
+      window.removeEventListener("aqenix-apply-search-query", handleApplySearch);
+    };
   }, [decks]);
 
   useEffect(() => {
@@ -64,6 +77,7 @@ export const PresentationStudioView: React.FC<PresentationStudioViewProps> = ({
   const handleGenerateDeck = async () => {
     if (!topicPrompt.trim() || isGenerating) return;
 
+    recordSearchQuery(topicPrompt, "presentation", "Presentation");
     setIsGenerating(true);
     try {
       const res = await fetch("/api/ai/presentation", {

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { NavSection, Project } from "../types";
+import { recordSearchQuery } from "../lib/searchHistoryService";
 import {
   Search,
   LayoutDashboard,
@@ -92,6 +93,14 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   );
 
   const handleActionClick = (sec: NavSection) => {
+    if (query.trim()) {
+      recordSearchQuery(query, sec);
+      window.dispatchEvent(
+        new CustomEvent("aqenix-apply-search-query", {
+          detail: { query, section: sec },
+        })
+      );
+    }
     onSelectSection(sec);
     onClose();
   };

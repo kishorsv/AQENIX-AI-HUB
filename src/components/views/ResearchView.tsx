@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { ResearchReport } from "../../types";
 import { recordRecentAccess } from "../../lib/recentFilesService";
+import { recordSearchQuery } from "../../lib/searchHistoryService";
 import {
   Search,
   Sparkles,
@@ -41,8 +42,20 @@ export const ResearchView: React.FC<ResearchViewProps> = ({ reports: initialRepo
         }
       }
     };
+
+    const handleApplySearch = (e: Event) => {
+      const ev = e as CustomEvent<{ query: string; section?: string }>;
+      if (ev.detail?.query && (ev.detail.section === "research" || !ev.detail.section)) {
+        setTopic(ev.detail.query);
+      }
+    };
+
     window.addEventListener("aqenix-open-item", handleOpenItem);
-    return () => window.removeEventListener("aqenix-open-item", handleOpenItem);
+    window.addEventListener("aqenix-apply-search-query", handleApplySearch);
+    return () => {
+      window.removeEventListener("aqenix-open-item", handleOpenItem);
+      window.removeEventListener("aqenix-apply-search-query", handleApplySearch);
+    };
   }, [reports]);
 
   useEffect(() => {
@@ -61,6 +74,7 @@ export const ResearchView: React.FC<ResearchViewProps> = ({ reports: initialRepo
   const handleResearch = async () => {
     if (!topic.trim() || isResearching) return;
 
+    recordSearchQuery(topic, "research", "Deep Research");
     setIsResearching(true);
     try {
       const res = await fetch("/api/ai/research", {

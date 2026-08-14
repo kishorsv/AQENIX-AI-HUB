@@ -1,5 +1,7 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { UniversalPromptResult, NavSection } from "../types";
+import { recordSearchQuery } from "../lib/searchHistoryService";
+import { WorkflowVisualizer, VisualizerTask } from "./WorkflowVisualizer";
 import {
   Sparkles,
   ArrowRight,
@@ -27,6 +29,9 @@ export const UniversalPromptBox: React.FC<UniversalPromptBoxProps> = ({ onSelect
   const [isLoading, setIsLoading] = useState(false);
   const [stageText, setStageText] = useState<"UNDERSTANDING" | "PLANNING" | "GENERATING" | "FINALIZING">("UNDERSTANDING");
   const [result, setResult] = useState<UniversalPromptResult | null>(null);
+  const [orchestrationTasks, setOrchestrationTasks] = useState<VisualizerTask[]>([]);
+  const [orchestrationLevels, setOrchestrationLevels] = useState<string[][]>([]);
+  const [orchestrationTimeMs, setOrchestrationTimeMs] = useState<number>(0);
   
   const [selectedTool, setSelectedTool] = useState("auto");
   const [selectedModel, setSelectedModel] = useState("gemini-2.5-flash");
@@ -44,58 +49,81 @@ export const UniversalPromptBox: React.FC<UniversalPromptBoxProps> = ({ onSelect
     const finalPrompt = textToRun || promptText;
     if (!finalPrompt.trim()) return;
 
+    recordSearchQuery(finalPrompt, "chat", "Universal Prompt");
+
     setIsLoading(true);
     setResult(null);
 
-    // AI Processing Stages simulation
-    setStageText("UNDERSTANDING");
+    setStageText("ANALYZING DEPENDENCIES");
     
-    setTimeout(() => setStageText("PLANNING"), 800);
-    setTimeout(() => setStageText("GENERATING"), 1800);
-    setTimeout(() => setStageText("FINALIZING"), 2800);
+    setTimeout(() => setStageText("PARALLEL DISPATCH (Promise.all)"), 1000);
+    setTimeout(() => setStageText("SYNTHESIZING OUTPUTS"), 2200);
 
     try {
-      const res = await fetch("/api/ai/universal-prompt", {
+      const res = await fetch("/api/ai/orchestrate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ prompt: finalPrompt }),
       });
       const data = await res.json();
 
-      setTimeout(() => {
-        const pipelineSteps = [
-          { step: 1, name: "Natural Language Capability Classification", description: `Identified: ${data.capabilities?.join(" + ") || "Multi-Studio AI Workflow"}`, status: "done" as const },
-          { step: 2, name: "Deep Web Search & Data Synthesis", description: "Grounded research verified across reliable sources", status: "done" as const },
-          { step: 3, name: "Multi-Modal Asset Generation", description: "Generating structured text, slides, and artwork", status: "done" as const },
-          { step: 4, name: "Workflow Packaging & Workspace Persistence", description: "Persisted to active workspace project", status: "done" as const },
-        ];
+      if (data.decomposedTasks) {
+        setOrchestrationTasks(data.decomposedTasks);
+      }
+      if (data.executionPlan?.levels) {
+        setOrchestrationLevels(data.executionPlan.levels);
+      }
+      if (data.totalTimeMs) {
+        setOrchestrationTimeMs(data.totalTimeMs);
+      }
 
-        setResult({
-          intent: data.intent || `Execute: "${finalPrompt}"`,
-          capabilities: data.capabilities || ["Research", "Presentation", "PDF"],
-          pipelineSteps,
-          finalOutput: {
-            summary: data.summary,
-            report: data.summary,
-            presentation: data.presentationTitle
-              ? {
-                  id: `pres_${Date.now()}`,
-                  title: data.presentationTitle,
-                  topic: finalPrompt,
-                  theme: "dark-cyber",
-                  slides: data.slides || [],
-                  createdAt: new Date().toISOString(),
-                }
-              : undefined,
-            image: data.imagePrompt
-              ? "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1200&q=80"
-              : undefined,
-          },
+      const pipelineSteps = (data.decomposedTasks || []).map((t: any, idx: number) => ({
+        step: idx + 1,
+        name: `${t.title} (${t.type.toUpperCase()})`,
+        description: t.dependencies.length > 0
+          ? `Depends on: ${t.dependencies.join(", ")} • ${t.durationMs || 0}ms`
+          : `Executed Concurrently • ${t.durationMs || 0}ms`,
+        status: t.status === "completed" ? ("done" as const) : ("running" as const),
+      }));
+
+      // Extract outputs
+      let summaryText = "";
+      let presObj: any = undefined;
+      let imageUrl: string | undefined = undefined;
+
+      if (data.finalOutput) {
+        Object.values(data.finalOutput).forEach((val: any) => {
+          if (typeof val === "string" && !summaryText) {
+            summaryText = val;
+          } else if (val && val.imageUrl) {
+            imageUrl = val.imageUrl;
+          } else if (val && val.slides) {
+            presObj = {
+              id: `pres_${Date.now()}`,
+              title: val.topic || "AI Generated Presentation Deck",
+              topic: finalPrompt,
+              theme: "dark-cyber",
+              slides: val.slides || [],
+              createdAt: new Date().toISOString(),
+            };
+          }
         });
-        setIsLoading(false);
-      }, 3400);
+      }
+
+      setResult({
+        intent: `Orchestrated ${data.decomposedTasks?.length || 0} Tasks across ${data.executionPlan?.totalLevels || 1} Levels (${data.totalTimeMs || 0}ms)`,
+        capabilities: (data.decomposedTasks || []).map((t: any) => t.type.toUpperCase()),
+        pipelineSteps,
+        finalOutput: {
+          summary: summaryText || `Executed multi-agent orchestration for: "${finalPrompt}". All atomic tasks resolved cleanly.`,
+          report: summaryText,
+          presentation: presObj,
+          image: imageUrl,
+        },
+      });
+      setIsLoading(false);
     } catch (err) {
-      console.error("Universal Prompt execution failed:", err);
+      console.error("Universal Prompt orchestration failed:", err);
       setIsLoading(false);
     }
   };
@@ -330,6 +358,15 @@ export const UniversalPromptBox: React.FC<UniversalPromptBoxProps> = ({ onSelect
               ))}
             </div>
           </div>
+
+          {/* Workflow DAG Visualizer Graph */}
+          {orchestrationTasks.length > 0 && (
+            <WorkflowVisualizer
+              tasks={orchestrationTasks}
+              levels={orchestrationLevels}
+              totalTimeMs={orchestrationTimeMs}
+            />
+          )}
 
           {/* Pipeline Steps Log */}
           <div className="bg-black/60 rounded-xl p-4 border border-white/10 mb-4 space-y-2 font-mono text-xs">
